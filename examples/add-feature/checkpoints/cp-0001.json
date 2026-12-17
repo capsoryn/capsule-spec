@@ -1,0 +1,19 @@
+{
+  "id": "cp-0001",
+  "parent": null,
+  "created_at": "2026-12-17T20:05:44.540040Z",
+  "model": "fake:fake-script.json",
+  "workspace_commit": "3c3580497ea2a76587dd05e094ba6b51fb17c908",
+  "state_sha256": "16b9ef060a0b5b5f58393c0a045c60f00b1e34aaf52a719b7a614b676e2f61b7",
+  "transcript_len": 2,
+  "events": {
+    "from": 0,
+    "to": 0
+  },
+  "event_root": "4204201ad88cd1700c45b626f6a5b0259223b2bd96360147a923a3ac2698e733",
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_usd": 0.0
+  }
+}

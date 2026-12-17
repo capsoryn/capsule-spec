@@ -101,7 +101,9 @@ Core event types (runtimes MAY add their own with an `x-` prefix):
 | `tool_call` | `{id, name, arguments}` |
 | `tool_result` | `{id, ok, output_sha256, output_preview}` |
 | `acceptance` | `{command, exit_code, passed}` |
-| `checkpoint` | `{id, workspace_commit, state_sha256}` |
+| `checkpoint` | `{id, workspace_commit, state_sha256, event_root}` |
+| `restore` | `{to_checkpoint, dropped_messages}`: user moved the capsule back to a checkpoint |
+| `recover` | `{to_checkpoint, dropped_messages, workspace_dirty, previous_status}`: runtime rolled back a step that died mid-way |
 | `model_switch` | `{from, to}` |
 | `fork` | `{from_checkpoint, branch}` |
 | `migrate` | `{from_host, to_host}` |
@@ -112,10 +114,18 @@ Core event types (runtimes MAY add their own with an `x-` prefix):
 
 ```json
 {"id":"cp-0001","parent":null,"created_at":"...","model":"...",
- "workspace_commit":"<git sha>","state_sha256":"<sha256 of state/ files>",
+ "workspace_commit":"<git sha>","state_sha256":"<sha256 of state/ files>","transcript_len":12,
  "events":{"from":0,"to":17},"event_root":"<merkle root>",
  "usage":{"input_tokens":0,"output_tokens":0,"cost_usd":0}}
 ```
+
+`transcript_len` is the number of transcript lines at the checkpoint; restoring truncates the transcript to it.
+
+`events` is the range of event `seq`s since the previous checkpoint, up to (not including) this checkpoint's own `checkpoint` event; `event_root` is their Merkle root (§10).
+
+The **head** is the checkpoint the capsule currently stands on: the latest `checkpoint` event, or the target of a later `restore`. Restoring never deletes later checkpoints or events; the log only grows.
+
+A runtime SHOULD checkpoint after every agent step. On start, if the workspace or transcript differs from the head (a run died mid-step), it MUST roll back to the head and log `recover` before continuing.
 
 `state_sha256` is the sha256 of the canonical JSON object mapping each file path under `state/` (relative, `/`-separated) to the sha256 hex of its bytes.
 
