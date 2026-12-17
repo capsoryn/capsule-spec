@@ -68,8 +68,11 @@ def check(root: Path, allow_missing_git=False) -> list[str]:
             prev = h
     if not (root / "workspace").is_dir():
         errs.append("missing workspace/")
-    elif not (root / "workspace" / ".git").exists() and not allow_missing_git:
-        errs.append("workspace/ is not a git repository")
+    elif not (root / "workspace.git").is_dir() and not allow_missing_git:
+        if (root / "workspace" / ".git").is_dir():
+            errs.append("old layout: the repository must be workspace.git/, next to workspace/ (§8)")
+        else:
+            errs.append("missing workspace.git/ (the workspace repository)")
     return errs
 
 

@@ -22,7 +22,8 @@ A capsule is a directory. It is exported as a single `.capsule` file (see §9).
     memory.json          OPTIONAL  structured, model-agnostic working memory
     summary.md           OPTIONAL  rolling compaction of older transcript
   checkpoints/           OPTIONAL  one JSON file per checkpoint (§7)
-  workspace/             REQUIRED  the agent's files; a git repository (§8)
+  workspace/             REQUIRED  the agent's files (§8)
+  workspace.git/         REQUIRED  the git repository of workspace/, kept outside it (§8)
   receipts/
     anchors.json         OPTIONAL  on-chain anchors of event roots (§10)
 ```
@@ -140,11 +141,19 @@ Files in `state/` other than the transcript (e.g. `summary.md`, `memory.json`) a
 
 ## 7.1 Forks
 
-A fork is a new capsule. Its `manifest.parent` is `{capsule_id, checkpoint}`. Its workspace is a clone of the parent's workspace reset to the checkpoint's commit, so the history is shared. Its transcript is the parent's first `transcript_len` lines. Both logs record a `fork` event. Adopting a branch's result into the parent is recorded as `promote`.
+A fork is a new capsule. Its `manifest.parent` is `{capsule_id, checkpoint}`. Its `workspace.git/` is a copy of the parent's, and its workspace is reset to the checkpoint's commit, so the history is shared. Its transcript is the parent's first `transcript_len` lines. Both logs record a `fork` event. Adopting a branch's result into the parent is recorded as `promote`.
 
 ## 8. Workspace
 
-`workspace/` MUST be a git repository. Each checkpoint MUST be a commit; the checkpoint records its SHA. Forks use separate worktrees or clones. The runtime commits with a fixed author identity, so commit SHAs do not depend on the host.
+`workspace/` holds the agent's files. Its git repository is `workspace.git/`, a sibling of `workspace/` (used as `git --git-dir=workspace.git --work-tree=workspace`). Each checkpoint MUST be a commit; the checkpoint records its SHA. The runtime commits with a fixed author identity, so commit SHAs do not depend on the host.
+
+The repository is kept out of `workspace/` for safety. The runtime runs git on the host after every step. If the repository were inside the folder the sandbox can write to, code in the sandbox could plant a hook or a config entry (`core.hooksPath`, `core.fsmonitor`, a filter driver) that the host would then execute. Therefore:
+
+- A runtime MUST NOT give the sandbox access to `workspace.git/`.
+- A runtime MUST NOT run git hooks, and MUST NOT honour repository config it did not write, for a capsule it did not create. On import it MUST replace `workspace.git/config` with its own minimal config and remove `workspace.git/hooks/`, `info/attributes` and `objects/info/alternates`.
+- A `.git` that appears inside `workspace/` is ordinary agent data and MUST NOT be used as the repository.
+
+Readers MAY accept capsules written by drafts of this spec that kept the repository at `workspace/.git`, by moving it to `workspace.git/` and applying the rules above.
 
 ## 9. Export format
 

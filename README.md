@@ -12,7 +12,7 @@ pip install jsonschema
 python check.py examples/add-feature --allow-missing-git
 ```
 
-(Examples ship without `workspace/.git`, because git can't nest repositories. Real capsules must have one.)
+(Examples ship without `workspace.git/`, because this repository can't contain another one. Real capsules must have it.)
 
 **Related work.** [Letta Agent File (.af)](https://github.com/letta-ai/agent-file) covers agent config and memory. LangGraph checkpointers and OpenHands event streams are tied to their frameworks. The IETF individual draft [draft-schemacommons-aaif](https://datatracker.ietf.org/doc/draft-schemacommons-aaif/) proposes agent-state checkpoints and migration. This spec adds three things: the workspace, a tamper-evident log, and model-independent continuation in one bundle.
 
