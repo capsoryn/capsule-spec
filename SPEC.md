@@ -77,6 +77,10 @@ One JSON object per line, in order. Messages are provider-neutral, so any model 
 - `model` records which model produced an `assistant` message (useful after switches).
 - Provider-specific fields (reasoning signatures, cache hints) MUST NOT be required to continue. A runtime MAY keep them under `"ext"`.
 
+### 5.1 Fitting a smaller context window
+
+The transcript is never shortened. If it doesn't fit the current model, the runtime sends a **view** instead. The view keeps the first two messages (system prompt and task), replaces a middle stretch with one `user` message summarising it, and keeps as many recent messages as fit. The view never begins its recent part with a `tool` message whose call was cut off. The summary is stored in `state/summary.md`, and a `compact` event is logged when the compacted range changes.
+
 ## 6. Event log (`events.jsonl`)
 
 One event per line:
@@ -105,8 +109,10 @@ Core event types (runtimes MAY add their own with an `x-` prefix):
 | `restore` | `{to_checkpoint, dropped_messages}`: user moved the capsule back to a checkpoint |
 | `recover` | `{to_checkpoint, dropped_messages, workspace_dirty, previous_status}`: runtime rolled back a step that died mid-way |
 | `model_switch` | `{from, to}` |
-| `fork` | `{from_checkpoint, branch}` |
-| `migrate` | `{from_host, to_host}` |
+| `compact` | `{compacted_messages, max_input_tokens}`: the model was sent a compacted view (§5.1) |
+| `fork` | parent: `{from_checkpoint, branch, branch_capsule_id, model}`; branch: `{from_capsule, from_checkpoint, from_event_root, model}` |
+| `promote` | `{branch, branch_capsule_id, branch_checkpoint, branch_event_root, model}`: a branch's result was adopted |
+| `migrate` | `{from_host, to_host, export_sha256}`: hosts are opaque labels (e.g. a hash), never hostnames |
 | `human_input` | `{text}` |
 | `error` | `{where, message}` |
 
@@ -128,6 +134,12 @@ The **head** is the checkpoint the capsule currently stands on: the latest `chec
 A runtime SHOULD checkpoint after every agent step. On start, if the workspace or transcript differs from the head (a run died mid-step), it MUST roll back to the head and log `recover` before continuing.
 
 `state_sha256` is the sha256 of the canonical JSON object mapping each file path under `state/` (relative, `/`-separated) to the sha256 hex of its bytes.
+
+Files in `state/` other than the transcript (e.g. `summary.md`, `memory.json`) are copied to `checkpoints/<id>.state/` so a restore brings them back exactly.
+
+## 7.1 Forks
+
+A fork is a new capsule. Its `manifest.parent` is `{capsule_id, checkpoint}`. Its workspace is a clone of the parent's workspace reset to the checkpoint's commit, so the history is shared. Its transcript is the parent's first `transcript_len` lines. Both logs record a `fork` event. Adopting a branch's result into the parent is recorded as `promote`.
 
 ## 8. Workspace
 
