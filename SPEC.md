@@ -113,6 +113,7 @@ Core event types (runtimes MAY add their own with an `x-` prefix):
 | `fork` | parent: `{from_checkpoint, branch, branch_capsule_id, model}`; branch: `{from_capsule, from_checkpoint, from_event_root, model}` |
 | `promote` | `{branch, branch_capsule_id, branch_checkpoint, branch_event_root, model}`: a branch's result was adopted |
 | `migrate` | `{from_host, to_host, export_sha256}`: hosts are opaque labels (e.g. a hash), never hostnames |
+| `anchor` | `{checkpoint, event_root, chain_id, contract, tx_hash, block}`: an event root was published on-chain |
 | `human_input` | `{text}` |
 | `error` | `{where, message}` |
 
@@ -154,10 +155,17 @@ A `.capsule` file is a tar archive compressed with zstd, holding the capsule dir
 The **event root** of an event range is the RFC 6962 Merkle tree hash over the events' `hash` values (as raw 32-byte leaves):
 `leaf = sha256(0x00 || h)`, `node = sha256(0x01 || left || right)`, splitting at the largest power of two smaller than *n*. A single-leaf tree is its leaf hash. An empty range has no root.
 
-An anchor publishes `(capsule_id, checkpoint_id, event_root)` on a public chain:
+An anchor publishes `(capsule_id, checkpoint_id, event_root)` on a public chain. On EVM chains the reference contract is `ReceiptRegistry` ([capsoryn-contracts](https://github.com/capsoryn/capsoryn-contracts)). It emits `Anchored(bytes32 indexed capsuleId, bytes32 indexed checkpointId, bytes32 root, address indexed submitter)`, where:
+
+- `capsuleId` is the 16 id bytes followed by 16 zero bytes
+- `checkpointId` is the ASCII id, zero-padded on the right
+- `root` is the raw 32-byte event root
+
+Anyone can anchor anything, so a verifier must also check that the `submitter` is one it trusts. Anchors are listed in `receipts/anchors.json`:
 
 ```json
-{"checkpoint":"cp-0005","event_root":"…","chain_id":0,"contract":"0x…","tx_hash":"0x…","block":0}
+[{"checkpoint":"cp-0005","event_root":"…","network":"rh-testnet","chain_id":46630,
+  "contract":"0x…","tx_hash":"0x…","block":0,"submitter":"0x…","anchored_at":"…"}]
 ```
 
 An anchor proves the log was not changed after the anchoring block. It does **not** prove that the agent's output is correct.
