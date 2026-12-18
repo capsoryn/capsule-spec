@@ -3,6 +3,7 @@
 An open format for **portable AI agent state**: a task, a provider-neutral transcript, structured memory, a git workspace and a hash-chained event log, all in one directory. Any conforming runtime can resume it on any machine, with any model.
 
 - [SPEC.md](SPEC.md): the v0.1 draft
+- [SPEC.zh.md](SPEC.zh.md): 中文译本. The English text is the one that counts
 - [schemas/](schemas/): JSON Schemas (2020-12) for manifest, task, message, event and checkpoint
 - [examples/add-feature/](examples/add-feature/): a capsule produced by a real run (scripted model, Docker sandbox)
 - [check.py](check.py): a standalone conformance checker that needs only `jsonschema`
